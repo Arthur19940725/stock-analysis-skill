@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import math
 import sys
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,19 @@ EVIDENCE_ALLOWED = {
     "cross_validation": {0, 5, 10, 15},
     "assumption_transparency": {0, 4, 7, 10},
 }
+
+
+# Thresholds are inclusive per references/decision-model.md; this tolerance keeps
+# float rounding (e.g. 0.11 + 0.10 > 0.21) from moving a value across a boundary.
+BOUNDARY_TOLERANCE = 1e-9
+
+
+def _at_least(value: float, threshold: float) -> bool:
+    return value >= threshold - BOUNDARY_TOLERANCE
+
+
+def _above(value: float, threshold: float) -> bool:
+    return value > threshold + BOUNDARY_TOLERANCE
 
 
 class InputError(ValueError):
@@ -40,7 +54,7 @@ def _evidence_score(values: Any) -> tuple[int, str]:
         if field not in values:
             raise InputError(f"evidence.{field} is required")
         value = values[field]
-        if isinstance(value, bool) or value not in allowed:
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value not in allowed:
             choices = ", ".join(str(item) for item in sorted(allowed))
             raise InputError(f"evidence.{field} must be one of: {choices}")
         total += int(value)
@@ -49,15 +63,38 @@ def _evidence_score(values: Any) -> tuple[int, str]:
 
 
 def _base_rating(etr: float, hurdle: float) -> str:
-    if etr >= hurdle + 0.10:
+    if _at_least(etr, hurdle + 0.10):
         return "强力买入"
-    if etr >= hurdle:
+    if _at_least(etr, hurdle):
         return "买入"
-    if etr >= -0.05:
+    if _at_least(etr, -0.05):
         return "持有/观察"
-    if etr >= -0.15:
+    if _at_least(etr, -0.15):
         return "减持/弱于大盘"
     return "卖出/回避"
+
+
+def _hurdle_entry_price(scenarios: dict[str, dict[str, float]], hurdle: float) -> float | None:
+    if hurdle <= -1:
+        return None
+    # Keep the weighted sum exact before discounting, even with offsetting cash flows.
+    proceeds = Fraction()
+    weight_sum = Fraction()
+    for item in scenarios.values():
+        weight = Fraction(str(item["probability"]))
+        target = Fraction(str(item["target_price"]))
+        cash = Fraction(str(item["cash_distribution"]))
+        proceeds += weight * (target + cash)
+        weight_sum += weight
+    # ETR uses the supplied weights; their sum may differ from one within tolerance.
+    divisor = weight_sum + Fraction(str(hurdle))
+    if proceeds <= 0 or divisor <= 0:
+        return None
+    try:
+        price = float(proceeds / divisor)
+    except OverflowError:
+        return None
+    return price if price > 0 else None
 
 
 def calculate(payload: dict[str, Any]) -> dict[str, Any]:
@@ -102,6 +139,12 @@ def calculate(payload: dict[str, Any]) -> dict[str, Any]:
     if not math.isclose(probability_sum, 1.0, rel_tol=0.0, abs_tol=1e-9):
         raise InputError(f"scenario probabilities must sum to 1.0; got {probability_sum:.12g}")
 
+    bear_return = scenarios["bear"]["total_return"]
+    base_return = scenarios["base"]["total_return"]
+    bull_return = scenarios["bull"]["total_return"]
+    if _above(bear_return, base_return) or _above(base_return, bull_return):
+        raise InputError("scenario total returns including distributions must satisfy bear <= base <= bull")
+
     minimum_return = _number(
         payload.get("minimum_required_return", 0.10),
         "minimum_required_return",
@@ -140,24 +183,25 @@ def calculate(payload: dict[str, Any]) -> dict[str, Any]:
         payload.get("independent_stress_total_return"),
         "independent_stress_total_return",
     )
-    stress_loss = min(scenarios["bear"]["total_return"], stress_return)
+    stress_loss = min(bear_return, stress_return)
     evidence_score, evidence_grade = _evidence_score(payload.get("evidence"))
 
     data_gate_passed = payload.get("data_gate_passed")
-    positive_veto = payload.get("positive_rating_veto", False)
-    unmodelable_veto = payload.get("unmodelable_veto", False)
-    for field, value in (
-        ("data_gate_passed", data_gate_passed),
-        ("positive_rating_veto", positive_veto),
-        ("unmodelable_veto", unmodelable_veto),
-    ):
-        if not isinstance(value, bool):
+    if not isinstance(data_gate_passed, bool):
+        raise InputError("data_gate_passed must be boolean")
+    missing_veto_fields = []
+    for field in ("positive_rating_veto", "unmodelable_veto"):
+        if field not in payload:
+            missing_veto_fields.append(field)
+        elif not isinstance(payload[field], bool):
             raise InputError(f"{field} must be boolean")
+    positive_veto = payload.get("positive_rating_veto")
+    unmodelable_veto = payload.get("unmodelable_veto")
 
     base_rating = _base_rating(etr, hurdle)
-    downgrade_reasons: list[str] = []
+    downgrade_reasons = [f"未核实否决项：{field}" for field in missing_veto_fields]
 
-    if not data_gate_passed or evidence_score < 50 or unmodelable_veto:
+    if missing_veto_fields or not data_gate_passed or evidence_score < 50 or unmodelable_veto:
         final_rating = "暂不评级"
         if not data_gate_passed:
             downgrade_reasons.append("数据闸门未通过")
@@ -168,15 +212,15 @@ def calculate(payload: dict[str, Any]) -> dict[str, Any]:
     elif base_rating in {"强力买入", "买入"}:
         buy_gate = (
             payoff_coverage is not None
-            and payoff_coverage >= 1.3
-            and stress_loss > -0.50
+            and _at_least(payoff_coverage, 1.3)
+            and _above(stress_loss, -0.50)
             and evidence_score >= 60
             and not positive_veto
         )
         strong_gate = (
             payoff_coverage is not None
-            and payoff_coverage >= 2.0
-            and stress_loss > -0.35
+            and _at_least(payoff_coverage, 2.0)
+            and _above(stress_loss, -0.35)
             and evidence_score >= 75
             and not positive_veto
         )
@@ -190,9 +234,9 @@ def calculate(payload: dict[str, Any]) -> dict[str, Any]:
             final_rating = "持有/观察"
             if payoff_coverage is None:
                 downgrade_reasons.append("PCR=N/M，无法验证正面评级覆盖门槛")
-            elif payoff_coverage < 1.3:
+            elif not _at_least(payoff_coverage, 1.3):
                 downgrade_reasons.append("PCR<1.3")
-            if stress_loss <= -0.50:
+            if not _above(stress_loss, -0.50):
                 downgrade_reasons.append("SL<=-50%")
             if evidence_score < 60:
                 downgrade_reasons.append("ECS<60")
@@ -211,6 +255,7 @@ def calculate(payload: dict[str, Any]) -> dict[str, Any]:
         "benchmark_expected_return": benchmark_return,
         "benchmark_fallback_used": benchmark_return is None,
         "hurdle_return": hurdle,
+        "hurdle_entry_price": _hurdle_entry_price(scenarios, hurdle),
         "expected_total_return": etr,
         "expected_upside_contribution": expected_upside,
         "expected_downside_contribution": expected_downside,

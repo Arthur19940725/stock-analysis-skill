@@ -1,129 +1,55 @@
 ---
 name: stock-analysis
-description: This skill should be used when the user asks to analyze this stock, find a target price or buy zone, review fundamentals or technicals, assess risk/earnings/dividends, screen stocks, analyze sector rotation, build an ETF portfolio, design an options strategy, or analyze the macro market; also for Chinese requests such as "分析这只股票", "给出买入区间或目标价", "做基本面/技术面/风险/财报/股息分析", "筛选股票", "分析板块轮动", "构建 ETF 组合", "设计期权策略", "分析宏观市场"; or when they provide a stock ticker, security, ETF, portfolio, earnings event, or investment thesis that requires source-backed market research and an actionable decision.
+description: 证券行情与投资研究。查股票或 ETF 报价，做 DCF、财报、技术面、风险、股息、筛选、组合、期权与宏观分析，研判公司事件影响；用于“值不值得买”“买入区间”“目标价”及短线交易计划。
 ---
 
 # Stock Analysis
 
-把股票、ETF、组合、板块、期权与宏观请求转换为可核验、可复算、可证伪的研究结论。围绕一个决策问题组织完整单股研究：
+先判断用户要拿结果做什么，再选择足以回答问题的研究范围。完整单股研究回答：在给定价格和持有期内，预期总回报能否覆盖要求回报与下行风险？简短提问也可需要完整评级；单个事实可以一句答清。
 
-> 在指定持有期内，以当前可验证价格持有该证券，其情景加权总回报是否超过要求回报，并足以补偿永久损失、事件风险和证据不确定性？
+## 按交付物选择入口
 
-## 先选择运行模式
+| 用户要的结果 | 读取与交付 |
+|---|---|
+| 一笔报价、最近收盘、公告日期、已披露数字或某机构已发布的目标价 | 直接查证。行情写明交易所、币种、当地时间和交易时段或延迟状态。财报写明期间和口径，外部目标价注明发布方、日期与期限（如有）。 |
+| 给定期末股价、分配和要求回报，求今天最多能付多少 | 用[条件估值](frameworks/01-coverage-memo.md)反推买价。采用题给条件即可计算；若还问现价能否买入，再核验报价并走单股总控。 |
+| 单股是否值得买、投资目标价、按估值分批建仓、首次覆盖或完整报告 | 进入[单股总控](frameworks/00-thesis-driven-research.md)。财报解读同时要求投资目标价，也走此路径。 |
+| 公告后重估已有论点或持仓 | 有可核验的旧报告、模型或可比输入时，走单股总控的增量流程，展示新证据如何改变旧值。只有持仓成本、旧评级名称或一条新闻时，说明能比较哪些项；需要新评级则做首次覆盖。 |
+| 公司事件能否发生、影响多大：高管离任或回归、并购、诉讼、监管、制裁 | 按下文“事件研判”交付，不给目标价或评级。 |
+| 只问一类分析问题 | 使用下表对应的专项。读[研究协议](references/research-protocol.md)中适用的数据口径；联合任务只加读能改变答案的部分。各专项输出本身能支持的结论。 |
 
-| 用户意图 | 运行模式 | 加载文件 |
-|---|---|---|
-| “全面分析”“是否值得买”“目标价”“完整投资报告” | 单股总控 | `references/research-protocol.md`、`references/decision-model.md`、`frameworks/00-thesis-driven-research.md`、`references/output-quality.md` |
-| “基本面”“估值”“商业模式”“护城河” | 专项研究 | `references/research-protocol.md` + `frameworks/01-coverage-memo.md` |
-| “技术面”“买入区间”“支撑/阻力”“RSI/MACD” | 专项研究 | `references/research-protocol.md` + `frameworks/02-technical-panel.md` |
-| “风险”“回撤”“压力测试”“对冲” | 专项研究 | `references/research-protocol.md` + `frameworks/03-risk-framework.md` |
-| “财报”“业绩”“EPS”“guidance” | 专项研究 | `references/research-protocol.md` + `frameworks/04-earnings-analyzer.md` |
-| “股息”“分红”“收益率”“DRIP” | 专项研究 | `references/research-protocol.md` + `frameworks/05-dividend-analyzer.md` |
-| “板块”“轮动”“行业配置” | 专项研究 | `references/research-protocol.md` + `frameworks/06-sector-rotation.md` |
-| “筛选”“量化”“多因子”“Top 10” | 专项研究 | `references/research-protocol.md` + `frameworks/07-quant-screener.md` |
-| “ETF 组合”“资产配置”“再平衡”“定投” | 专项研究 | `references/research-protocol.md` + `frameworks/08-etf-portfolio.md` |
-| “期权”“价差”“covered call”“iron condor” | 专项研究 | `references/research-protocol.md` + `frameworks/09-options-architect.md` |
-| “宏观”“利率”“通胀”“美联储”“市场状态” | 专项研究 | `references/research-protocol.md` + `frameworks/10-macro-outlook.md` |
-| 财报/公告后更新、持仓复核 | 增量更新 | 原研究结论 + `frameworks/00-thesis-driven-research.md` 的增量流程 |
+| 专项问题 | 使用框架 |
+|---|---|
+| 商业模式、护城河、基本面、纯 DCF 或反向估值 | [01 基本面与条件估值](frameworks/01-coverage-memo.md) |
+| 日线或周线入场、支撑阻力、技术止损和止盈 | [02 技术执行](frameworks/02-technical-panel.md) |
+| 回撤、敞口、压力测试或对冲需求 | [03 风险](frameworks/03-risk-framework.md) |
+| 财报、指引、预期差 | [04 财报](frameworks/04-earnings-analyzer.md) |
+| 股息安全、收益率、回购或 DRIP | [05 资本回报](frameworks/05-dividend-analyzer.md) |
+| 行业相对强弱、板块轮动 | [06 板块](frameworks/06-sector-rotation.md) |
+| 多因子筛选、排名或策略回测 | [07 量化筛选](frameworks/07-quant-screener.md) |
+| ETF 组合、再平衡或定投 | [08 ETF 组合](frameworks/08-etf-portfolio.md) |
+| 期权合约、策略或价差 | [09 期权](frameworks/09-options-architect.md) |
+| 宏观数据的市场影响、政策或利率情景 | [10 宏观](frameworks/10-macro-outlook.md) |
 
-命中多个专项时，只加载真正改变决策的文件。完整单股研究不得把多个 framework 并行生成后直接拼接；严格按总控依赖链执行。
+“买入区间”按依据分流。突破、支撑或止盈看价量。按持有期回报建仓，先由总控反推买价上限。兼要目标价和止损、又未指定短线依据时，注明默认投资期限，再单列有价量证据的技术止损。只问买入区间且上下文仍不清楚时，问想按短线价量还是长期估值。
 
-## 输入核验
+## 事件研判
 
-先核验证券身份、主交易所、证券类型、报价币种、分析截止时间和持有期。遇到会实质改变结论的歧义时，只问一个最关键问题并停止；否则显式列出默认值后继续。
+1. 先用监管申报（8-K 或交易所公告）核验事件本身，再用媒体补充原因和各方表态。事件常发生在训练数据之后，不凭记忆判断现状。
+2. 事件概率标 `[E]`。列出推动与阻碍因素、可比先例及其与本案的关键差异、下一个检验节点。
+3. 股价影响只给条件方向和每个情景的经营传导，不给概率加权目标价或预期价。没有价值桥的加权价无法复算，后续完整研究很可能推翻它。
+4. 从[风险框架](frameworks/03-risk-framework.md)的“风险审计”只取第 3 步传导链和第 11 步论点确认、削弱、失效阈值。波动率、Beta、回撤只在用户问到时计算。
+5. 结尾提示：需要目标价或评级时，转入单股总控。
 
-至少取得或可靠核验：
+## 取证与计算
 
-- `ticker` 与 `exchange`；
-- 当前价格 `P0`、币种、价格时间戳和来源；
-- 最近正式财务披露及发布日期；
-- 用户任务类型和期望持有期。
+- 行情先核对证券、股类、交易所和币种，跨市场换算另核实 ADR 比例和汇率。某日实际收盘价用常规时段未复权价。行情源报错或无结果时，换可追溯来源。
+- 关键数字给原始出处和时点。优先用监管、交易所、公司 IR、发行人或官方统计，搜索摘要仅用于定位原文。分别注明实绩、指引、共识、自建估计和用户假设。
+- 回答历史问题时，以当地截止时刻已公开的版本为准。核对公告时间、数据版本和报价快照。专项数据缺失时按[研究协议](references/research-protocol.md)交付仍可验证的部分，例如已有期权头寸缺现价，仍可按成交记录和合约条款计算到期损益。
+- 只有单股总控给最终股票评级。按[决策模型](references/decision-model.md)将同持有期的回报门槛、三情景、压力测试、证据分和风险否决项交给 [decision_math.py](scripts/decision_math.py)。从任意工作目录用脚本的实际绝对路径运行，例如 `python "<skill 目录>/scripts/decision_math.py" "<输入.json>"`。采用脚本的 `final_rating`。关键价格、概率依据或每股价值桥缺失时给条件估值或“暂不评级”，不填示例数字凑评级。
 
-完整单股评级还需要基准、最低要求回报、三情景价值桥、风险压力情景和证据评分。输入字段与默认值见 `references/research-protocol.md`。
+## 交付
 
-## 取证与数据纪律
+默认简体中文，先给用户所问的数字、判断或当前可采取的行动，再给决定它的证据。交易计划写明触发、技术失效、目标和有效期；投资判断写明持有期、下行风险和什么事实会推翻论点。两种失效条件同时适用时分别列示。
 
-1. 优先读取用户提供的文件、模型与链接；把用户假设与外部事实分开。
-2. 优先监管申报、交易所公告、公司 IR、正式财报、官方宏观数据和产品发行人页面。
-3. 再使用有方法说明的可靠数据源；财经媒体和聚合行情只作补充或价格来源。
-4. 把搜索摘要、论坛和社交媒体仅作为寻找原始资料的线索。
-5. 给每个会改变结论的市场数字附 `as of`；不得把错时价格、共识、利率、IV 或财务数据伪装成同步快照。
-6. 先解析精确标的再调用行情工具。验证市场、证券类型、合约/现货属性与币种，避免同名 ticker 错配。
-7. 若当前环境没有某个特定 MCP，直接使用可用的行情连接器、交易所/发行人页面或可靠网页；不要因固定工具名不存在而停止。
-8. 在可访问来源全部失败后才向用户索取当前价。不得凭记忆估算当前价、估值倍数或期权报价。
-
-对关键事实使用 `[F]`，外部共识 `[C]`，分析估计 `[E]`，假设 `[A]`，计算推导 `[D]`，无法核验 `[U]`。使用 `K01…` 标识可证伪主张，使用 `S01…` 标识来源。
-
-## 数据闸门与降级
-
-缺失数据时降低输出精度，不补造数字：
-
-- 无完整价格序列：不给 RSI、MACD、波动率、beta 或最大回撤，只列所需 OHLCV、参数和观察计划。
-- 无点时共识：不用今天的网页数字倒填历史预期，改用公司指引与透明自建估计。
-- 无同步双边期权链：只给参数化结构和取链清单，不给具体合约、权利金、Greeks、胜率或“可执行”标签。
-- 无历史点时股票池/退市样本/真实发布日期：不声称完成回测，不报 Alpha、Sharpe 或胜率。
-- 无资金流数据：不把成交量、持仓或 ETF 价格变化称为机构净流入。
-- 无可靠情景概率或价值桥：输出条件估值或暂不评级，不套用固定 20/60/20。
-
-## 单股总控执行
-
-加载 `frameworks/00-thesis-driven-research.md`，按以下有向依赖执行：
-
-1. `M10 → M4`：确定宏观状态、基准、行业利润池与竞争约束。
-2. `M4 → M1 → M8 → M3`：建立经营现实、现金回报与验证日历。
-3. `M2-A → M5`：形成条件估值/反向估值草案，再用因子、盈利修正和价格隐含预期挑战。
-4. `M7 → M2-B`：把风险回写到经营假设、估值参数、情景概率和压力情景，再形成最终目标价。
-5. `M6 + M9 → 总控`：制定现货执行；仅在期权闸门通过时设计期权实施；最后统一计算评级。
-
-只允许总控层给最终评级。各模块仅输出证据、反证、模型输入和 HANDOFF。若 M6/M9 揭示重大新风险，最多回查一次 `M7 → M2-B`；仍未解决则降低证据分或暂不评级。
-
-## 确定性计算
-
-把三情景、要求回报、证据分和否决项写入 JSON，调用：
-
-```bash
-python scripts/decision_math.py path/to/input.json
-```
-
-正斜杠路径在 Windows 与 Unix 的 Python 上均可使用；Windows 也可用 `path\to\input.json`。
-
-使用 `scripts/decision_math.py` 计算 `TR_s`、`ETR`、`EU`、`ED`、`PCR`、`SL`、`H`、`ECS` 与机械评级。禁止手工改变阈值以配合叙事。输入结构、公式和评级门槛见 `references/decision-model.md`。
-
-专项任务若没有完整三情景和证据基础，只给该专项能支持的“技术倾向、风险状态、条件估值、候选清单或参数化结构”，不要冒充完整股票评级。
-
-## 输出
-
-默认用简体中文，保留 ticker、指标、机构名和行业术语的英文。短问题先给行动结论，再给依据和失效条件；完整研究使用 `references/output-quality.md` 模板。
-
-所有行动建议至少包含：
-
-- 数据截止时间与来源层级；
-- 当前行动或观察状态；
-- 触发/确认条件；
-- 技术止损与基本面失效分别列示；
-- 目标、风险回报与持有期；
-- 数据缺口及其对结论的影响。
-
-结尾添加：
-
-> 本报告仅供一般信息与研究用途，不构成个性化投资、法律或税务建议。
-
-## 资源索引
-
-- `references/research-protocol.md`：统一输入、来源、同步、标签、降级与研究预算。
-- `references/decision-model.md`：情景回报、证据评分、机械评级和脚本输入。
-- `references/output-quality.md`：完整报告模板、检查清单、自动失败与更新纪律。
-- `frameworks/00-thesis-driven-research.md`：十模块总控依赖、HANDOFF 和专项工作流。
-- 专项框架（与上方路由表一致）：
-  - `frameworks/01-coverage-memo.md`
-  - `frameworks/02-technical-panel.md`
-  - `frameworks/03-risk-framework.md`
-  - `frameworks/04-earnings-analyzer.md`
-  - `frameworks/05-dividend-analyzer.md`
-  - `frameworks/06-sector-rotation.md`
-  - `frameworks/07-quant-screener.md`
-  - `frameworks/08-etf-portfolio.md`
-  - `frameworks/09-options-architect.md`
-  - `frameworks/10-macro-outlook.md`
-- `scripts/decision_math.py`：确定性评级计算与输入验证。
-- `scripts/test_decision_math.py`：核心边界与降级测试。
+完整报告使用[输出与复核模板](references/output-quality.md)，保留可复算输入、来源与最强反证。用户只要简答时，可压缩展示篇幅，仍须完成与所给结论相应的核验。投资研究报告及策略建议末尾附“本报告仅供一般信息与研究用途，不构成个性化投资、法律或税务建议。”
