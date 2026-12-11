@@ -4,13 +4,9 @@
 
 围绕唯一问题组织研究：当前可验证价格下，情景加权总回报是否超过要求回报，并足以补偿永久损失、事件风险和证据不确定性。
 
-先加载：
+按 `../references/research-protocol.md` 核验数据，准备评级输入时读取 `../references/decision-model.md`。完整报告按 `../references/output-quality.md` 编排；只问决策结论时可简答，仍保留评级依据、主要反证和缺口。
 
-- `../references/research-protocol.md`
-- `../references/decision-model.md`
-- `../references/output-quality.md`
-
-各模块只生成证据、反证、模型输入和 HANDOFF。只在总控层调用 `../scripts/decision_math.py` 生成最终评级。
+各模块交接证据、反证及下游所需的输入。只在总控层调用 `../scripts/decision_math.py` 生成最终评级。
 
 ## 依赖顺序
 
@@ -42,7 +38,7 @@ risks_for_M7 / gaps
 
 使用 `01-coverage-memo.md` 建立业务活动到收入、利润、现金流和正常化每股指标的桥。把 M4 约束写入预测，不允许无限份额增长。
 
-使用 `05-dividend-analyzer.md` 分开现金股息、毛回购、股票发行/SBC 和净回购。向每个情景提供从 `P0` 时间戳之后到持有期末的 `Cash_s`。
+向每个情景提供从 `P0` 时间戳之后到持有期末的现金分配 `Cash_s`。重大分红、回购、稀释或削减风险会改变情景时，读取 `05-dividend-analyzer.md`。有依据预计期间不分红时，说明依据并设 `Cash_s=0`；未知分配须披露。回购只通过净股数影响每股价值。
 
 使用 `04-earnings-analyzer.md` 建立催化剂日历和事件矩阵。每个催化剂只能通过经营变量、估值实现时点或情景概率生效，不单独加分。
 
@@ -124,7 +120,9 @@ draft_to_final_changes / sensitivity / unresolved_dependencies
 
 ### 5. 执行与决策：M6 + M9 → 总控
 
-使用 `02-technical-panel.md` 读取 M2-B 目标价，制定入场区、分批规则、技术止损、目标 1/2、有效期和跳空风险。把技术失效与基本面失效分开。
+要求按估值建仓时，先用 M2-B 的期末每股所得和同期间累计回报门槛[反推最高买价](../references/decision-model.md#从要求回报反推买价)。一个门槛只能推出一个上限。列多档买价时，每档给出其对应的回报要求或经营情景，并说明何时需重估。概率依据不足仍可给逐情景上限，暂不评级。
+
+需要择时或止损时，再用 `02-technical-panel.md` 的价量数据给入场触发、技术失效、有效期和跳空风险。缺价量序列只影响这些执行结论。基本面失效条件来自经营论点。
 
 仅当 `options.enabled=true` 时使用 `09-options-architect.md`。无完整同步链时只给参数化结构；股票评级 NR 或存在未解决否决项时，除保护已有仓位外不使用杠杆方向表达。
 
@@ -136,7 +134,7 @@ draft_to_final_changes / sensitivity / unresolved_dependencies
 
 ### 财报或重大事件增量更新
 
-1. 用 M3 建立“新事实 vs 旧假设/共识”。
+1. 先核验旧报告的截止时间、可追溯论点和可复算的旧输入。有可比基线时，用 M3 对照新事实和旧假设；只对有基线的项目报告变化。缺少可用基线时，单纯财报解读使用 `04-earnings-analyzer.md`，需要投资决策则按首次覆盖处理。
 2. 把收入/利润/现金流路由 M1，把竞争路由 M4，把分红/融资路由 M8，把宏观路由 M10，把概率/否决项路由 M7。
 3. 只重算受影响的 M2 情景和敏感性。
 4. 更新 M6 跳空后的价格结构；刷新链后才更新 M9。
@@ -144,7 +142,7 @@ draft_to_final_changes / sensitivity / unresolved_dependencies
 
 ### 财报前决策
 
-按 `M3 → M9 → M6 → M1 → M7 → M2 → 总控` 执行。突出已定价预期、自建估计、四象限事件矩阵、跳空下最大损失和财报前/后动作。
+先用 M3 界定财报前可知的预期与事件窗口，再沿适用的估值、风险、执行依赖形成决策。仅在任务含期权时调用 M9。突出自建估计、四象限事件矩阵、跳空暴露和财报前/后动作。
 
 ### 风险审计
 

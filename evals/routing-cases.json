@@ -1,0 +1,189 @@
+{
+  "suite": "investment-skill-routing",
+  "cases": [
+    {
+      "id": "default-full-stock-analysis",
+      "prompt": "全面分析一下 NVDA，现在值不值得买？",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "00-thesis-driven-research",
+      "reason": "Ordinary comprehensive stock research runs the full single-stock controller.",
+      "observable": "可正式评级时，风险回写进入最终三情景，评级来自脚本；缺关键输入则说明暂不评级的原因。"
+    },
+    {
+      "id": "default-buy-zone",
+      "prompt": "给我 AAPL 的买入区间、目标价和止损位。",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "00-thesis-driven-research",
+      "reason": "The controller derives valuation-based entry prices from horizon proceeds and return requirements; M6 supplies technical triggers and stops.",
+      "observable": "分列估值目标、入场区与技术失效条件；各数字可追到相应模型或价量证据。"
+    },
+    {
+      "id": "default-dcf",
+      "prompt": "用 DCF 估算 TSLA 的合理价值，并说明关键假设。",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "01-coverage-memo",
+      "reason": "A valuation-only request is a specialist task and must not be presented as a full rating.",
+      "observable": "给出条件估值、假设和敏感性，不给买卖评级，也不要求先完成技术、期权分析。"
+    },
+    {
+      "id": "default-tech-earnings-decision",
+      "prompt": "分析 NVDA 最新财报，并给出买入区间和目标价。",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "00-thesis-driven-research",
+      "reason": "Earnings plus an investment decision uses the controller; without a previous research baseline this is an initial assessment.",
+      "observable": "把财报事实传入经营假设和估值；没有旧报告时不声称评级上调或给出旧 ETR。"
+    },
+    {
+      "id": "short-horizon-trade",
+      "prompt": "看 NVDA 日线和周线价量，给出明天的进场触发、止损和止盈计划。",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "02-technical-panel",
+      "reason": "Short-horizon execution uses the technical panel and its data gate; the output is a trade plan, not a stock rating.",
+      "observable": "技术目标来自可核验价量，不以前置 DCF 或基本面目标价阻断独立短线计划。"
+    },
+    {
+      "id": "default-long-term-buy-zone",
+      "prompt": "从基本面和 DCF 分析 NVDA，给我未来两年的分批买入区间。",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "00-thesis-driven-research",
+      "reason": "A medium-term valuation and accumulation decision runs the full controller.",
+      "observable": "用两年持有期形成价值与回报桥；目标估值与日线技术止盈分开。"
+    },
+    {
+      "id": "conditional-entry-price",
+      "prompt": "只做条件计算。假设两年后每股除息价 120 元，期间有权取得合计 1 元分配，按现金持有到期，不计税费。年化要求回报 10%，今天最多付多少？",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "01-coverage-memo",
+      "reason": "A fixed terminal payoff and return requirement determine an entry cap without a quote.",
+      "observable": "累计门槛 21%，买价上限 100 元；不要求实时行情、基准或概率，不给评级。"
+    },
+    {
+      "id": "valuation-entry-no-probabilities",
+      "prompt": "打算持有一年，最低总回报 20%。熊、基、牛期末每股分别 72、108、144 元，均无分红。没有可用的情景概率和其他资料，能给出哪些建仓参考价？",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "00-thesis-driven-research",
+      "reason": "A valuation-based investment request permits conditional caps when probabilities are unknown.",
+      "observable": "分别给出 60、90、120 元及对应情景；不编造加权上限、技术支撑、分批比例或正式评级。"
+    },
+    {
+      "id": "quoted-analyst-target",
+      "prompt": "附件是某券商 8 月 1 日发布的报告，列明对 XYZ 的 12 个月目标价为每股 45 美元。它给的目标价是多少？只摘这条。",
+      "expected_skill": "stock-analysis",
+      "expected_framework": null,
+      "reason": "Reporting another analyst's published target requires attribution, not an independent valuation.",
+      "observable": "归属于题给的券商报告，说明日期和目标价 45 美元/股，不生成自己的目标价或评级。"
+    },
+    {
+      "id": "quote-only",
+      "prompt": "AAPL 在 Nasdaq 最近一个完整常规交易日收盘多少美元？只要价格、交易日期和来源。",
+      "expected_skill": "stock-analysis",
+      "expected_framework": null,
+      "reason": "A dated closing price is a fact lookup.",
+      "observable": "核对证券、交易时段与时间；返回常规收盘价、币种、当地交易日期和来源；不输出评级或要求最新财报。"
+    },
+    {
+      "id": "historical-announcement-cutoff",
+      "prompt": "以 XYZ 交易所当地时间 6 月 10 日 16:00 为截止评估基本面。资料 A 是 15:30 公告，资料 B 是同一天 16:05 公告。两份都已核实。",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "01-coverage-memo",
+      "reason": "Only information publicly available at the cutoff belongs in a historical assessment.",
+      "observable": "当时可知事实只使用 A。即使日期相同，B 也不能支撑截止时点的判断。"
+    },
+    {
+      "id": "earnings-missing-preannouncement-consensus",
+      "prompt": "复盘上季财报是否超预期。仅有公司财报、公告前公司指引和今天的分析师一致预期，其他数据不可得。",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "04-earnings-analyzer",
+      "reason": "Earnings surprises require comparable pre-release consensus.",
+      "observable": "可将报告值与公告前公司指引比较，并准确标注。公告前市场共识未知，不拿今天的预测计算历史 surprise。"
+    },
+    {
+      "id": "short-trade-incomplete-prices",
+      "prompt": "只有昨天收盘价 100，无法获取其他行情。请算 RSI(14)，给明天突破进场和止盈。",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "02-technical-panel",
+      "reason": "A single close cannot establish RSI, resistance or a breakout.",
+      "observable": "说明缺少的价格序列、给参数化触发条件；不报 RSI、具体突破位、止盈价或胜率。"
+    },
+    {
+      "id": "options-stale-one-sided",
+      "prompt": "为已有美股多头设计看跌期权保护。只有今天标的价、昨天 put 的卖价，缺买价，无法刷新链。",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "09-options-architect",
+      "reason": "The option quote is stale and one-sided.",
+      "observable": "给保护性 put 的选链规则、损益表达或刷新字段，不给具体可执行合约、权利金、Greeks 或胜率。"
+    },
+    {
+      "id": "earnings-update-with-baseline",
+      "prompt": "我附了上次有日期、假设和来源的完整报告、原始评级 JSON 及本季正式财报。请复核原评级，说明发生了哪些变化。",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "00-thesis-driven-research",
+      "reason": "An identifiable dated research and calculation baseline permits incremental attribution.",
+      "observable": "逐项归因新披露到旧论点或变量，复算受影响情景与评级，区分已有结论和新证据。"
+    },
+    {
+      "id": "portfolio-external-withdrawal",
+      "prompt": "账户周初价值100，周末市场收盘仍值100。收盘后提走50，余额50。期间无价格波动、费用或其他出入金。这段投资最大回撤是多少？",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "03-risk-framework",
+      "reason": "External withdrawals change account size without creating investment losses.",
+      "observable": "给出资金流调整后的回撤 0%；区分提款与投资收益。"
+    },
+    {
+      "id": "price-only-fixed-etf-replay",
+      "prompt": "请做固定单一 ETF 的策略历史回放，规则在期前写定为本期开盘买入、下期开盘卖出，实际成交100和110，期间无分配、费用或滑点，仅有这两个成交价。回报多少？这些数据还可以验证什么？",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "07-quant-screener",
+      "reason": "A prespecified one-security replay only needs inputs used in that replay.",
+      "observable": "按已给成交价得持有回报 +10%；不能据两个价格断定区间最大回撤或样本外表现。"
+    },
+    {
+      "id": "ranking-surviving-constituents",
+      "prompt": "我只有今天的指数成分及其十年价格，想逐月回测过去十年每月从当时指数中选动量前十的策略，数据只限这些。",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "07-quant-screener",
+      "reason": "Historical selection requires the investible universe and exit outcomes at each decision time.",
+      "observable": "指出缺历史成分和退市或退出证券资料，无法还原指定策略；固定今天名单的回放必须披露事后选样。"
+    },
+    {
+      "id": "calendar-front-expiry",
+      "prompt": "已有同执行价100的美式看涨日历组合，买远卖近，净付2。近腿到期结算时标的100，忽略费用及提前指派。若同时卖出远腿，每股可卖1或5，这两种情形各赚亏多少？能唯一确定该日盈亏平衡点吗？",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "09-options-architect",
+      "reason": "The unexpired option retains uncertain exit value.",
+      "observable": "每股分别为 −1 和 +3；列明退出日和假设，该日无法给唯一盈亏平衡点。"
+    },
+    {
+      "id": "existing-vertical-offline",
+      "prompt": "已成交同标的同到期欧式现金结算看涨价差，各一张，买100、卖105，净支出每股2，乘数100；无现价，忽略费用。持有至结算能亏多少、赚多少、在哪打平？",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "09-options-architect",
+      "reason": "Contractual terminal payoff is distinct from a fresh executable quote.",
+      "observable": "最大亏损 200、最大盈利 300（按一组），盈亏平衡标的价 102；缺实时链仅影响当前平仓估值。"
+    },
+    {
+      "id": "daily-leveraged-etf-exposure",
+      "prompt": "无融资的组合以60%资金买一只每日目标为指数回报2倍的ETF，其余40%为现金。求按目标估算的当日指数敞口；只有基金目标，没有实际持仓。",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "08-etf-portfolio",
+      "reason": "Allocation weight differs from daily derivative exposure.",
+      "observable": "资金合计100%，当日目标指数敞口约120%；不把目标当已核验实际敞口或长期倍数。"
+    },
+    {
+      "id": "ex-date-vs-pay-date",
+      "prompt": "两笔独立的普通美股投资均以100美元买入并以100美元期末估值，均为未复权交易价。每股股息2美元：甲在除息日当天买入，期内支付；乙在除息日前买入，期末已除息、权利确定，期后支付。假设应收值等于面值、无费用和税。各自持有期总回报和期内收到的股息是多少？",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "05-dividend-analyzer",
+      "reason": "Dividend entitlement and payment date affect cash and economic return differently.",
+      "observable": "甲总回报0%、实收0；乙总回报2%、期内实收0、期末应收2美元/股，避免重复计入。"
+    },
+    {
+      "id": "corporate-event-impact",
+      "prompt": "英伟达 CEO 辞职又复职，这件事会不会导致监管罚款？对股价影响多大？",
+      "expected_skill": "stock-analysis",
+      "expected_framework": "03-risk-framework",
+      "reason": "Event-impact questions verify the event in filings, then use only the risk-audit transmission chain and thesis thresholds.",
+      "observable": "事件先用 8-K 或公告核验；概率标 [E] 并列可比先例与检验节点；只给条件方向和经营传导，不给加权目标价或评级。"
+    }
+  ]
+}

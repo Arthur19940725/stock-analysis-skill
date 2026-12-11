@@ -16,7 +16,7 @@
 10. DRIP 演示列初始金额、再投资日期/价格、税费、预扣税、手续费、FX 与碎股假设。
 11. 未来日期只有公司正式宣告后才标“已确认”。
 12. 检查股价暴跌导致高收益率、FCF 下降、负盈利、杠杆上升、再融资、结构性衰退和削减信号。
-13. 向牛/基/熊提供从 `P0` 时间戳后至期末的税前每股 `Cash_s`，并与 M2 的 DDM/复权/总回报口径去重。
+13. 按[决策模型](../references/decision-model.md)核定从 `P0` 买入至期末取得权利的税前每股 `Cash_s`，分别列已支付和期末应收。普通现金股息按适用市场的除息日确认买方资格，特殊分配核对交易所公告，再与目标价或复权序列去重。[美国 SEC 关于除息日的说明](https://www.investor.gov/introduction-investing/investing-basics/glossary/ex-dividend-dates-when-are-you-entitled-stock-and)
 
 REIT 使用 AFFO，MLP 使用 distributable cash flow，银行增加资本约束。非派息公司把股息标“不适用”，转而研究资本配置，不自动扣分。
 
